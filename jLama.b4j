@@ -1,0 +1,88 @@
+﻿AppType=JavaFX
+Build1=Default,b4j.example
+File1=Layout1.bjl
+FileGroup1=Default Group
+Group=Default Group
+Library1=javaobject
+Library2=jcore
+Library3=jfx
+Library4=jxui
+Library5=threading
+Module1=cv2
+Module2=cvMat
+Module3=jLama
+NumberOfFiles=1
+NumberOfLibraries=5
+NumberOfModules=3
+Version=10
+@EndOfDesignText@
+#Region Project Attributes 
+	#MainFormWidth: 600
+	#MainFormHeight: 600 
+#End Region
+
+#AdditionalJar: opencv-490
+#AdditionalJar: lama4j
+#AdditionalJar: onnxruntime-1.20.0-nodll
+
+Sub Process_Globals
+	Private fx As JFX
+	Private MainForm As Form
+	Private xui As XUI 
+	Private Button1 As B4XView
+End Sub
+
+Sub AppStart (Form1 As Form, Args() As String)
+	MainForm = Form1
+	MainForm.RootPane.LoadLayout("Layout1")
+	MainForm.Show
+	cv2.Initialize
+	loadOpenCV
+	loadOnnxruntime
+	Dim lama As jLama
+	lama.Initialize(File.Combine(File.DirApp,"lama_fp32.onnx"))
+	Dim srcByte() As Byte = File.ReadBytes(File.DirApp,"image.jpg")
+	Dim maskByte() As Byte = File.ReadBytes(File.DirApp,"mask.png")
+	Dim src As cvMat = cv2.bytesToMat(srcByte)
+	Dim mask As cvMat = cv2.bytesToMat2(maskByte,"IMREAD_UNCHANGED")
+	Dim out As cvMat = lama.inpaint(src,mask)
+	File.WriteBytes(File.DirApp,"out.jpg",out.mat2bytes)
+End Sub
+
+Sub Button1_Click
+	xui.MsgboxAsync("Hello World!", "B4X")
+End Sub
+
+Sub loadOpenCV
+	Dim System As JavaObject
+	System.InitializeStatic("java.lang.System")
+	System.RunMethod("loadLibrary",Array(cv2.NATIVE_LIBRARY_NAME))
+End Sub
+
+'windows, mac or linux
+Sub DetectOS As String
+	Dim os As String = GetSystemProperty("os.name", "").ToLowerCase
+	If os.Contains("win") Then
+		Return "windows"
+	Else If os.Contains("mac") Then
+		Return "mac"
+	Else
+		Return "linux"
+	End If
+End Sub
+
+Sub loadOnnxruntime
+	Dim System As JavaObject
+	System.InitializeStatic("java.lang.System")
+	Dim os As String = DetectOS
+	If os = "windows" Then
+		System.RunMethod("load",Array(File.Combine(File.DirApp,"onnxruntime.dll")))
+		System.RunMethod("load",Array(File.Combine(File.DirApp,"onnxruntime4j_jni.dll")))
+	else if os = "mac" Then
+		System.RunMethod("load",Array(File.Combine(File.DirApp,"libonnxruntime.dylib")))
+		System.RunMethod("load",Array(File.Combine(File.DirApp,"libonnxruntime4j_jni.dylib")))
+	Else
+		System.RunMethod("load",Array(File.Combine(File.DirApp,"libonnxruntime.so")))
+		System.RunMethod("load",Array(File.Combine(File.DirApp,"libonnxruntime4j_jni.so")))
+	End If
+End Sub
