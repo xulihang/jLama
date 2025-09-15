@@ -41,11 +41,14 @@ Sub AppStart (Form1 As Form, Args() As String)
 	loadOnnxruntime
 	Dim lama As jLama
 	lama.Initialize(File.Combine(File.DirApp,"lama_fp32.onnx"))
+	Log("loading model")
+	wait for (lama.loadModelAsync) complete (done As Object)
 	Dim srcByte() As Byte = File.ReadBytes(File.DirApp,"image.jpg")
 	Dim maskByte() As Byte = File.ReadBytes(File.DirApp,"mask.png")
 	Dim src As cvMat = cv2.bytesToMat(srcByte)
 	Dim mask As cvMat = cv2.bytesToMat2(maskByte,"IMREAD_UNCHANGED")
-	Dim out As cvMat = lama.inpaint(src,mask)
+	Log("inpaint")
+	wait for (lama.inpaintAsync(src,mask)) complete (out As cvMat)
 	File.WriteBytes(File.DirApp,"out.jpg",out.mat2bytes)
 End Sub
 
